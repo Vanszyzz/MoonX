@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Script Pilote — Claude trade pour toi</title>
+<meta name="description" content="Le script exact que j'utilise pour laisser Claude piloter mes trades sur moonx.io via MCP. Stratégie + tuto complet + mon numéro perso. 47 €.">
+<meta property="og:title" content="Le Script Pilote — 47 €">
+<meta property="og:description" content="La stratégie, le tuto pas à pas et mon numéro perso pour mettre Claude aux commandes sur moonx.io.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* ==== À MODIFIER ==== : remplace le lien Stripe dans le script en bas de page */
+  :root{
+    --bg:#07080d; --bg2:#0d0f17; --card:#11141f; --line:#1f2333;
+    --text:#eef0f6; --muted:#9aa1b5; --dim:#6b7186;
+    --accent:#b9a6ff; --accent2:#7c5cff; --ok:#5ee6a8; --warn:#ffcf6b;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:20;background:rgba(7,8,13,.75);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+  .moon{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0,#d9d0ff 40%,#8f78ff 100%);box-shadow:0 0 18px rgba(185,166,255,.6)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;text-decoration:none;font-weight:700;border-radius:999px;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-sm{padding:10px 18px;font-size:14px;background:var(--text);color:var(--bg)}
+  .btn-lg{padding:18px 30px;font-size:17px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 40px -10px rgba(124,92,255,.7)}
+  .btn-lg:hover{box-shadow:0 14px 50px -10px rgba(124,92,255,.9)}
+
+  /* hero */
+  .hero{position:relative;padding:84px 0 70px;text-align:center}
+  .hero::before{content:"";position:absolute;inset:-200px 0 auto;height:700px;background:radial-gradient(600px 340px at 50% 30%,rgba(124,92,255,.28),transparent 70%);pointer-events:none}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:13px;color:var(--muted);margin-bottom:26px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 0 rgba(255,77,109,.7);animation:pulse 1.8s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
+  h1{font-size:clamp(44px,8.5vw,92px);line-height:1.02;letter-spacing:-.04em;font-weight:800;max-width:1000px;margin:clamp(40px,9vh,110px) auto clamp(56px,10vh,110px)}
+  .offer{max-width:440px;margin:0 auto;text-align:left;background:linear-gradient(180deg,#151230,var(--card));border:1px solid #352d63;border-radius:22px;padding:24px 26px;box-shadow:0 30px 80px -30px rgba(124,92,255,.5)}
+  .offer-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .offer-label{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .offer-price{font-size:28px;font-weight:800;letter-spacing:-.03em}
+  .offer-list{list-style:none;margin:0 0 26px}
+  .offer-list li{position:relative;padding:10px 0 10px 30px;font-size:15px;color:var(--muted);border-bottom:1px solid rgba(31,35,51,.6)}
+  .offer-list li:last-child{border-bottom:0}
+  .offer-list li::before{content:"";position:absolute;left:4px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--accent) 45%,var(--accent2));box-shadow:0 0 10px rgba(185,166,255,.6)}
+  .offer-list b{color:var(--text);font-weight:600}
+  .offer-list b.up{color:var(--ok)}
+  .offer .btn-lg{width:100%}
+  .offer .micro{margin-top:14px}
+  h1 em{font-style:normal;background:linear-gradient(135deg,#fff,var(--accent) 60%,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:clamp(17px,2.2vw,20px);color:var(--muted);max-width:640px;margin:0 auto 34px}
+  .cta-row{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .micro{font-size:13px;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .micro span::before{content:"✓ ";color:var(--ok)}
+
+  /* terminal mock */
+  .term{max-width:720px;margin:56px auto 0;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+  .term-top{display:flex;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .term-top i{width:11px;height:11px;border-radius:50%;background:#2a2f42}
+  .term-body{padding:20px 22px;font-size:13.5px;line-height:1.9;color:var(--muted);overflow-x:auto;white-space:nowrap}
+  .term-body .u{color:var(--text)}
+  .term-body .c{color:var(--accent)}
+  .term-body .g{color:var(--ok)}
+
+  section{padding:80px 0}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+  h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.03em;line-height:1.1;margin-bottom:16px}
+  .lead{color:var(--muted);font-size:18px;max-width:620px}
+  .center{text-align:center}.center .lead{margin:0 auto}
+
+  /* what you get */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:44px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+  .card .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(124,92,255,.14);color:var(--accent);font-size:22px;margin-bottom:18px}
+  .card h3{font-size:20px;letter-spacing:-.01em;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:15.5px}
+  .card.feat{grid-column:span 2;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;background:linear-gradient(160deg,#16132b,var(--card) 60%);border-color:#2c2650}
+  .card ul{list-style:none;margin-top:14px}
+  .card li{padding:6px 0 6px 26px;position:relative;color:var(--muted);font-size:15px}
+  .card li::before{content:"→";position:absolute;left:0;color:var(--accent)}
+  .phone{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;font-size:14px}
+  .msg{padding:10px 14px;border-radius:14px;margin-bottom:10px;max-width:85%}
+  .msg.in{background:#1b1f2e;color:var(--text)}
+  .msg.out{background:var(--accent2);color:#fff;margin-left:auto}
+  .msg small{display:block;opacity:.6;font-size:11px;margin-top:4px}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px;counter-reset:s}
+  .step{padding:26px;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg2)}
+  .step::before{counter-increment:s;content:"0" counter(s);font-family:"JetBrains Mono",monospace;color:var(--accent);font-size:14px;display:block;margin-bottom:14px}
+  .step h3{font-size:18px;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:15px}
+
+  /* for who */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:44px}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+  .list h3{font-size:18px;margin-bottom:14px}
+  .list li{list-style:none;padding:8px 0 8px 30px;position:relative;color:var(--muted);border-top:1px solid var(--line);font-size:15.5px}
+  .list li:first-of-type{border-top:0}
+  .list.yes li::before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:800}
+  .list.no li::before{content:"✕";position:absolute;left:4px;color:#ff6b81;font-weight:800}
+
+  /* pricing */
+  .price-box{max-width:520px;margin:44px auto 0;background:linear-gradient(180deg,#151230,var(--card));border:1px solid #352d63;border-radius:24px;padding:36px;text-align:left;position:relative;box-shadow:0 30px 80px -30px rgba(124,92,255,.5)}
+  .price-tag{display:flex;align-items:baseline;gap:12px;margin:6px 0 4px}
+  .price-tag b{font-size:64px;letter-spacing:-.04em;line-height:1}
+  .price-tag span{color:var(--muted)}
+  .price-box ul{list-style:none;margin:24px 0 28px}
+  .price-box li{padding:9px 0 9px 30px;position:relative;border-top:1px solid var(--line);font-size:15.5px}
+  .price-box li:first-child{border-top:0}
+  .price-box li::before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:800}
+  .price-box .btn-lg{width:100%}
+  .secure{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:13px;color:var(--dim)}
+
+  /* faq */
+  .faq{max-width:760px;margin:40px auto 0}
+  details{border-bottom:1px solid var(--line);padding:20px 0}
+  summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;transition:transform .2s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{color:var(--muted);margin-top:12px;font-size:15.5px}
+
+  /* risk */
+  .risk{max-width:860px;margin:0 auto;border:1px solid rgba(255,207,107,.35);background:rgba(255,207,107,.06);border-radius:var(--radius);padding:24px 26px;font-size:14px;color:#d9cfb5}
+  .risk strong{color:var(--warn)}
+
+  footer{padding:40px 0 110px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+  footer nav{display:flex;gap:18px;flex-wrap:wrap}
+
+  /* sticky mobile CTA */
+  .sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:none}
+  .sticky .btn-lg{width:100%;padding:16px}
+
+  @media (max-width:820px){
+    .grid,.steps,.two{grid-template-columns:1fr}
+    .card.feat{grid-column:auto;grid-template-columns:1fr}
+    section{padding:60px 0}
+    .hero{padding:56px 0 40px}
+    .sticky{display:block}
+    .bar .btn-sm{display:none}
+  }
+  @media (max-width:400px){ .wrap{padding:0 16px} .price-box{padding:26px 20px} .price-tag b{font-size:54px} }
+</style>
+</head>
+<body>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <h1>Apprends à trader <em>en automatique</em> avec l'IA</h1>
+      <div class="offer">
+        <div class="offer-head">
+          <span class="offer-label">Mini-formation complète</span>
+          <span class="offer-price">47&nbsp;€</span>
+        </div>
+        <ul class="offer-list">
+          <li>Accès au script <b>backtesté sur plusieurs années</b></li>
+          <li><b class="up">+20&nbsp;%</b> dès le premier mois d'utilisation</li>
+          <li>Tuto pour connecter le script à Claude</li>
+          <li>Tuto pour connecter Claude au site de trading</li>
+          <li>Mon numéro perso pour toutes tes questions</li>
+          <li>Les futures mises à jour du script incluses</li>
+        </ul>
+        <a href="#" class="btn btn-lg js-buy">Je veux le script — 47 €</a>
+        <div class="micro"><span>Paiement unique</span><span>Accès immédiat</span><span>Paiement sécurisé Stripe</span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section style="padding-top:20px">
+    <div class="wrap center">
+      <div class="eyebrow">FAQ</div>
+      <h2>Les questions qu'on me pose</h2>
+    </div>
+    <div class="wrap">
+      <div class="faq">
+        <details><summary>Je n'y connais rien en trading ni en IA, je peux suivre ?</summary><p>Oui, le tuto part de zéro. Si tu sais copier-coller et suivre des captures d'écran, tu sauras l'installer. Et si tu bloques, tu m'écris.</p></details>
+        <details><summary>De quoi j'ai besoin ?</summary><p>Un ordinateur, un compte Claude, un compte moonx.io (avec sa clé MCP) et un petit budget de test. Tout est expliqué dans le tuto.</p></details>
+        <details><summary>Est-ce que je vais gagner de l'argent ?</summary><p>Je ne peux pas te le promettre et personne d'honnête ne le peut. Je te partage ce que j'utilise et comment je l'utilise. Les marchés montent et descendent, et tu peux perdre tout ou partie de ce que tu y mets. Commence petit.</p></details>
+        <details><summary>Claude a accès à tout mon argent ?</summary><p>Claude agit uniquement sur ton compte moonx.io, via la clé MCP que tu lui donnes, et tu peux la révoquer à tout moment. Les retraits ne sont pas possibles via cette connexion. Le tuto montre comment limiter le montant exposé.</p></details>
+        <details><summary>Comment je reçois le script après le paiement ?</summary><p>Directement après le paiement, tu es redirigé vers ta page d'accès, et tu reçois aussi tout par email.</p></details>
+        <details><summary>Je peux être remboursé ?</summary><p>C'est un contenu numérique livré immédiatement : en validant l'achat, tu acceptes l'accès immédiat et renonces au droit de rétractation de 14 jours (art. L221-28 du Code de la consommation). Si tu as un souci, écris-moi, on trouve une solution.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- AVERTISSEMENT -->
+  <section style="padding-top:0;padding-bottom:110px">
+    <div class="wrap">
+      <div class="risk">
+        <strong>⚠ Avertissement sur les risques.</strong> Le trading de produits à effet de levier (futures, CFD, crypto-actifs) est très risqué et peut entraîner la perte de la totalité du capital investi. Ce produit est un contenu éducatif partageant une méthode personnelle : il ne constitue ni un conseil en investissement personnalisé, ni une incitation à investir, ni une garantie de résultat. Les performances passées ne préjugent pas des performances futures. N'investis que ce que tu peux te permettre de perdre. Réservé aux personnes majeures. Ce produit n'est pas édité, approuvé ni affilié par moonx.io ou Anthropic.
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="sticky"><a href="#" class="btn btn-lg js-buy">Obtenir le script — 47 €</a></div>
+
+<script>
+  // ==== À MODIFIER ==== : colle ici ton Stripe Payment Link (Dashboard Stripe → Payment Links)
+  const STRIPE_LINK = "https://buy.stripe.com/REMPLACE_MOI";
+
+  document.querySelectorAll(".js-buy").forEach(a => a.href = STRIPE_LINK);
+</script>
+</body>
+</html>
